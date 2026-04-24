@@ -7,7 +7,7 @@ import { Categoria, Producto, Pagination, CatalogoResponse } from '../models/pro
   providedIn: 'root'
 })
 export class ProductosService {
-  private api = 'http://localhost:3000/api';
+  private api = 'https://catalogobackend.onrender.com/api';
 
   constructor(private http: HttpClient) {}
 
