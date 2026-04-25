@@ -21,34 +21,36 @@ export class Home implements OnInit {
   productos = signal<Producto[]>([]);
   pagination = signal<Pagination>({ page: 1, limit: 24, total: 0, totalPages: 0 });
   seccionActiva = signal<string>('todos');
+  subcategorias = signal<string[]>([]);
+  subcategoriaActiva = signal<string | null>(null);
   whatsapp = 'https://wa.me/573217723086?text=';
 
   secciones: Seccion[] = [
     { id: 'todos', nombre: 'Todos' },
-    { id: 'sofas', nombre: 'Sofás', categoriaId: 2, subcategoria: 'sofas' },
-    { id: 'sala', nombre: 'Sala', categoriaId: 2 },
-    { id: 'comedores', nombre: 'Comedores', categoriaId: 3, subcategoria: 'comedores' },
-    { id: 'sillas-comedor', nombre: 'Sillas Comedor', categoriaId: 3, subcategoria: 'sillas_comedor' },
     { id: 'descanso', nombre: 'Descanso', categoriaId: 1 },
-    { id: 'oficina', nombre: 'Oficina', categoriaId: 4 },
+    { id: 'sala', nombre: 'Sala', categoriaId: 2 },
+    { id: 'comedor', nombre: 'Comedor', categoriaId: 3 },
+    { id: 'oficina', nombre: 'Oficina y decoracion', categoriaId: 4 },
   ];
 
   constructor(private productosService: ProductosService) {}
 
   ngOnInit() {
+    this.cargarSubcategorias();
     this.cargarProductos();
   }
 
-  cargarProductos() {
+  cargarProductos(subcategoria?: string | null) {
     const seccion = this.seccionActiva();
     const s = this.secciones.find(x => x.id === seccion);
     const page = this.pagination().page;
+    const sub = subcategoria || s?.subcategoria;
 
     this.productosService.getCatalogo(
       page,
       24,
       s?.categoriaId,
-      s?.subcategoria
+      sub || undefined
     ).subscribe(data => {
       this.categorias.set(data.categorias);
       this.productos.set(data.productos);
@@ -56,31 +58,50 @@ export class Home implements OnInit {
     });
   }
 
+  cargarSubcategorias() {
+    const seccion = this.seccionActiva();
+    const s = this.secciones.find(x => x.id === seccion);
+    if (!s?.categoriaId) {
+      this.subcategorias.set([]);
+      return;
+    }
+
+    this.productosService.getCatalogo(
+      1,
+      100,
+      s.categoriaId
+    ).subscribe(data => {
+      this.extraerSubcategorias(data.productos);
+    });
+  }
+
+  private extraerSubcategorias(productos: Producto[]) {
+    const unique = new Set<string>();
+    productos.forEach(p => {
+      if (p.subcategoria) {
+        unique.add(p.subcategoria);
+      }
+    });
+    this.subcategorias.set(Array.from(unique).sort());
+  }
+
   goToSeccion(id: string) {
     this.seccionActiva.set(id);
+    this.subcategoriaActiva.set(null);
     this.pagination.update(p => ({ ...p, page: 1 }));
+    this.cargarSubcategorias();
     this.cargarProductos();
-    const el = document.getElementById('productos');
-    if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    this.scrollToProductos();
   }
 
-  siguientePagina() {
-    if (this.tieneSiguiente()) {
-      this.pagination.update(p => ({ ...p, page: p.page + 1 }));
-      this.cargarProductos();
-      this.scrollTop();
-    }
+  goToSubcategoria(sub: string) {
+    this.subcategoriaActiva.set(sub);
+    this.pagination.update(p => ({ ...p, page: 1 }));
+    this.cargarProductos(sub);
+    this.scrollToProductos();
   }
 
-  anteriorPagina() {
-    if (this.tieneAnterior()) {
-      this.pagination.update(p => ({ ...p, page: p.page - 1 }));
-      this.cargarProductos();
-      this.scrollTop();
-    }
-  }
-
-  private scrollTop() {
+  private scrollToProductos() {
     const el = document.getElementById('productos');
     if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
@@ -93,11 +114,31 @@ export class Home implements OnInit {
     return producto.medidas || 'Consultar';
   }
 
+  formatearSubcategoria(sub: string): string {
+    return sub.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase());
+  }
+
   tieneSiguiente(): boolean {
     return this.pagination().page < this.pagination().totalPages;
   }
 
   tieneAnterior(): boolean {
     return this.pagination().page > 1;
+  }
+
+  siguientePagina() {
+    if (this.tieneSiguiente()) {
+      this.pagination.update(p => ({ ...p, page: p.page + 1 }));
+      this.cargarProductos();
+      this.scrollToProductos();
+    }
+  }
+
+  anteriorPagina() {
+    if (this.tieneAnterior()) {
+      this.pagination.update(p => ({ ...p, page: p.page - 1 }));
+      this.cargarProductos();
+      this.scrollToProductos();
+    }
   }
 }

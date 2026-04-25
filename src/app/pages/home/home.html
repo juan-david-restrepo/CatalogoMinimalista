@@ -16,7 +16,28 @@
 
 <main class="main">
   <section id="productos" class="productos-section">
-    <h2 class="section-title">{{ secciones[secciones.findIndex(s => s.id === seccionActiva())].nombre }}</h2>
+    <div class="title-row">
+      <h2 class="section-title">{{ secciones[secciones.findIndex(s => s.id === seccionActiva())].nombre }}</h2>
+      
+      @if (seccionActiva() !== 'todos' && subcategorias().length > 0) {
+        <div class="subcategorias">
+          <button 
+            class="subcat-btn"
+            [class.active]="subcategoriaActiva() === null"
+            (click)="goToSeccion(seccionActiva())">
+            Todos
+          </button>
+          @for (sub of subcategorias(); track sub) {
+            <button 
+              class="subcat-btn"
+              [class.active]="subcategoriaActiva() === sub"
+              (click)="goToSubcategoria(sub)">
+              {{ formatearSubcategoria(sub) }}
+            </button>
+          }
+        </div>
+      }
+    </div>
     
     <div class="grid">
       @for (producto of productos(); track producto.id) {
